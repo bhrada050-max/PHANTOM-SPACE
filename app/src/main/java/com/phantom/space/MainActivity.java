@@ -3,93 +3,137 @@ package com.phantom.space;
 import android.app.*;
 import android.os.*;
 import android.graphics.Color;
-import android.view.*;
+import android.view.Gravity;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-
     LinearLayout root;
     EditText pin;
+    boolean unlocked = false;
 
-    @Override
-    public void onCreate(Bundle b) {
+    @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         showLock();
     }
 
+    int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density); }
+
     void base() {
         root = new LinearLayout(this);
         root.setOrientation(1);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(35,35,35,35);
-        root.setBackgroundColor(Color.rgb(12,14,23));
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(24), dp(28), dp(24), dp(24));
+        root.setBackgroundColor(Color.rgb(10,15,25));
         setContentView(root);
     }
 
+    TextView label(String value, int size) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(8), 0, dp(8));
+        root.addView(t);
+        return t;
+    }
+
+    Button action(String value) {
+        Button b = new Button(this);
+        b.setText(value);
+        b.setAllCaps(false);
+        root.addView(b, new LinearLayout.LayoutParams(-1, dp(52)));
+        return b;
+    }
+
+    String savedPin() {
+        return getSharedPreferences("phantom", MODE_PRIVATE).getString("pin", "6969");
+    }
+
     void showLock() {
+        unlocked = false;
         base();
-
-        TextView title = new TextView(this);
-        title.setText("PHANTOM SPACE");
-        title.setTextSize(27);
-        title.setTextColor(Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
-
-        TextView sub = new TextView(this);
-        sub.setText("PRIVATE VIRTUAL SPACE");
-        sub.setTextColor(Color.LTGRAY);
-        sub.setGravity(Gravity.CENTER);
-        root.addView(sub);
-
+        label("PHANTOM SPACE", 27);
+        label("فضای خصوصی", 18);
+        label("رمز خصوصی را وارد کن", 14);
         pin = new EditText(this);
-        pin.setHint("Enter PIN");
-        pin.setHintTextColor(Color.GRAY);
-        pin.setTextColor(Color.WHITE);
-        pin.setGravity(Gravity.CENTER);
+        pin.setHint("رمز PHANTOM SPACE");
         pin.setInputType(2);
-        root.addView(pin);
-
-        Button enter = new Button(this);
-        enter.setText("UNLOCK");
-        root.addView(enter);
-
-        enter.setOnClickListener(v -> {
-            if(pin.getText().toString().equals("6969")) {
+        pin.setGravity(Gravity.CENTER);
+        root.addView(pin, new LinearLayout.LayoutParams(-1, dp(55)));
+        action("ورود").setOnClickListener(v -> {
+            if (pin.getText().toString().equals(savedPin())) {
+                unlocked = true;
                 showHome();
             } else {
-                Toast.makeText(this,"Wrong PIN",Toast.LENGTH_SHORT).show();
                 pin.setText("");
+                Toast.makeText(this, "رمز اشتباه است", Toast.LENGTH_SHORT).show();
             }
         });
+        label("رمز گوشی همان رمز قبلی خودت است.", 12);
     }
 
     void showHome() {
         base();
+        label("PHANTOM SPACE", 26);
+        label("فضای خصوصی باز است", 15);
+        action("برنامه‌های خصوصی").setOnClickListener(v -> showApps());
+        action("ترمینال خصوصی").setOnClickListener(v -> showTerminal());
+        action("تغییر رمز خصوصی").setOnClickListener(v -> changePin());
+        action("قفل کردن فضا").setOnClickListener(v -> showLock());
+    }
 
-        TextView title = new TextView(this);
-        title.setText("PHANTOM SPACE");
-        title.setTextSize(26);
-        title.setTextColor(Color.WHITE);
-        root.addView(title);
+    void showApps() {
+        base();
+        label("برنامه‌های خصوصی", 22);
+        label("این بخش برای فهرست برنامه‌های انتخابی آماده شده است.", 14);
+        label("نسخه اصلی برنامه‌ها و اطلاعات گوشی حذف نمی‌شود.", 12);
+        action("بازگشت").setOnClickListener(v -> showHome());
+    }
 
-        TextView info = new TextView(this);
-        info.setText("\nYour private space is ready.\n\nOffline mode active.");
-        info.setTextSize(17);
-        info.setTextColor(Color.LTGRAY);
-        root.addView(info);
+    void changePin() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(1);
+        EditText oldPin = new EditText(this);
+        oldPin.setHint("رمز فعلی");
+        oldPin.setInputType(2);
+        EditText newPin = new EditText(this);
+        newPin.setHint("رمز جدید؛ ۴ تا ۱۲ رقم");
+        newPin.setInputType(2);
+        box.addView(oldPin);
+        box.addView(newPin);
+        new AlertDialog.Builder(this).setTitle("تغییر رمز خصوصی").setView(box)
+            .setNegativeButton("انصراف", null)
+            .setPositiveButton("ذخیره", (d,w) -> {
+                String n = newPin.getText().toString();
+                if (!oldPin.getText().toString().equals(savedPin())) {
+                    Toast.makeText(this, "رمز فعلی اشتباه است", Toast.LENGTH_SHORT).show();
+                } else if (!n.matches("[0-9]{4,12}")) {
+                    Toast.makeText(this, "رمز جدید باید ۴ تا ۱۲ رقم باشد", Toast.LENGTH_SHORT).show();
+                } else {
+                    getSharedPreferences("phantom", MODE_PRIVATE).edit().putString("pin", n).apply();
+                    Toast.makeText(this, "رمز تغییر کرد", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
+    }
 
-        Button apps = new Button(this);
-        apps.setText("PRIVATE APPS");
-        root.addView(apps);
-
-        Button settings = new Button(this);
-        settings.setText("SETTINGS");
-        root.addView(settings);
-
-        Button exit = new Button(this);
-        exit.setText("LOCK SPACE");
-        root.addView(exit);
-        exit.setOnClickListener(v -> showLock());
+    void showTerminal() {
+        base();
+        label("ترمینال خصوصی", 22);
+        TextView output = label("PHANTOM://PRIVATE\nآماده دریافت دستور...", 14);
+        EditText command = new EditText(this);
+        command.setHint("دستور را وارد کن");
+        root.addView(command, new LinearLayout.LayoutParams(-1, dp(52)));
+        action("اجرای دستور").setOnClickListener(v -> {
+            String c = command.getText().toString().trim().toLowerCase();
+            command.setText("");
+            if (c.equals("help")) output.append("\nدستورهای مجاز: help, status, apps, lock, clear\nدستور تأیید شد.");
+            else if (c.equals("status")) output.append("\nفضای خصوصی باز است.\nدستور تأیید شد.");
+            else if (c.equals("apps")) output.append("\nبخش برنامه‌های خصوصی انتخاب نشده است.\nدستور تأیید شد.");
+            else if (c.equals("clear")) output.setText("PHANTOM://PRIVATE");
+            else if (c.equals("lock")) showLock();
+            else output.append("\nدستور اشتباه است.");
+        });
+        action("بازگشت").setOnClickListener(v -> showHome());
     }
 }
