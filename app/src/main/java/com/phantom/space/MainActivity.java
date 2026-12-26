@@ -2,6 +2,9 @@ package com.phantom.space;
 
 import android.app.*;
 import android.os.*;
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
@@ -14,6 +17,27 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         showLock();
+        setupEntryNotification();
+    }
+
+    void setupEntryNotification() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 69);
+            return;
+        }
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel("phantom_entry", "ورود خصوصی", NotificationManager.IMPORTANCE_LOW));
+        }
+        PendingIntent pi = PendingIntent.getActivity(this, 69, new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "phantom_entry") : new Notification.Builder(this);
+        nb.setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("فضای خصوصی").setContentText("برای ورود لمس کن").setContentIntent(pi).setOngoing(true).setAutoCancel(false);
+        nm.notify(6969, nb.build());
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == 69 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) setupEntryNotification();
     }
 
     int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density); }
